@@ -68,7 +68,7 @@ window.KCBRI={
     "매체": "플라스틱코리아",
     "이름": "김종현 대표",
     "제목": "[신년 인터뷰] 공급 과잉의 시대, 기술 혁신으로 성장 동력 창출",
-    "링크": ""
+    "링크": "https://drive.google.com/file/d/1l8IjeSLjVgnqR2pwUObHlqLDSQ655DFH/view"
    },
    {
     "날짜": "2026-12-23",
@@ -408,7 +408,7 @@ window.KCBRI={
     "날짜": "2026-08-28",
     "행사명": "2026년 추계학회",
     "장소": "한양대학교 경영관 402호",
-    "사진": "assets/event-20260828-1.jpg\nassets/event-20260828-5.jpg\nassets/poster-20260828-wide.jpg\nassets/event-20260828-2.jpg\nassets/event-20260828-3.jpg\nassets/event-20260828-4.jpg"
+    "사진": "assets/event-20260828-1.jpg\nassets/event-20260828-5.jpg\nassets/poster-20260828-wide.jpg\nassets/event-20260828-2.jpg\nassets/event-20260828-4.jpg"
    }
   ],
   "임원": [
