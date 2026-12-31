@@ -206,19 +206,27 @@ const X='<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><pat
  const box=document.createElement('dialog');box.className='ask';box.setAttribute('aria-labelledby','soon-t');box.innerHTML='<div><h2 id="soon-t">회원 로그인은 준비 중입니다</h2><button class="btn solo" type="button">확인</button></div>';document.body.append(box);closable(box);$('.btn',box).addEventListener('click',()=>box.close());
  const TIP={pass:'아이디는 가입할 때 적은 이메일입니다.',find:'가입할 때 적은 이메일로 임시 비밀번호를 보내드립니다.',temp:'정회원으로 등록된 이메일이면 임시 비밀번호를 보냈습니다. 10분 안에 적어 주세요. 오지 않으면 사무국으로 문의해 주세요.',mail:'비밀번호 없이 이메일만 적어 주세요. 메일로 6자리 번호를 보내드립니다.',code:'정회원으로 등록된 이메일이면 6자리 번호를 보냈습니다. 오지 않으면 사무국으로 문의해 주세요.',in:''};
  const had=()=>{try{return !!localStorage.getItem('kcbri:pw')}catch{return false}},mark=()=>{try{localStorage.setItem('kcbri:pw','1')}catch{}};   // 이 기기에서 비밀번호를 쓴 적이 있는지만 적어 둔다
- const out=()=>{me.v=null;paint()};
+ const kept={get(m){try{const k=JSON.parse(localStorage.getItem('kcbri:list'));return k&&k.key===m.key?k.files:null}catch{return null}},set(m,l){try{m?localStorage.setItem('kcbri:list',JSON.stringify({key:m.key,files:l})):localStorage.removeItem('kcbri:list')}catch{}}};   // 자료 목록을 이 기기에 적어 두고 다음에 바로 보여 준다
+ const out=()=>{me.v=null;kept.set(null);paint()};
+ let load=null;const list=m=>load||=call({act:'list',key:m.key}).finally(()=>{load=null});
+ const ahead=async m=>{if(spots.length||kept.get(m))return;try{const r=await list(m);if(r.out)out();else if(!r.error)kept.set(m,r.files||[])}catch{}};   // 로그인하면 자료 목록을 미리 받아 두어, 회원자료를 열 때 기다리지 않게 한다
  let want=location.hash==='#new';   // 비밀번호 찾기로 들어온 사람에게는 새 비밀번호 칸을 바로 보여 준다
  const step=(f,k,find=false)=>{f.at=k;f.find=find;if(k!=='in')$('[data-title]',f).textContent=find?'비밀번호 찾기':'정회원 로그인';$$('[data-step]',f).forEach(d=>d.hidden=d.dataset.step!==k);$$('[data-on]',f).forEach(n=>n.hidden=!n.dataset.on.split(' ').includes(k));$$('.way [data-go]',f).forEach(b=>b.setAttribute('aria-pressed',(b.dataset.go==='pass')===(k==='pass'||find)));$('.tip',f).textContent=TIP[find?k==='mail'?'find':'temp':k];const w=find?'임시 비밀번호':'인증번호',i=$('[data-step=code] input',f);$('[data-step=mail] button',f).textContent=w+' 받기';i.placeholder=w+' 6자리';$('[data-step=code] label',f).textContent=w};
  const paint=()=>{
   const m=me.v;if(link){link.textContent=m?'로그아웃':'로그인';join.textContent=m?'회원정보':'회원가입';join.href=m?'member.html':'join-guide.html';}
   forms.forEach(f=>{step(f,m?'in':had()?'pass':'mail');$('[data-title]',f).textContent=m?`${m.name}님, 반갑습니다`:'정회원 로그인'});
-  spots.forEach((n,i)=>{if(m)files(n,m);else n.innerHTML=locks[i]});if(mine){if(m)info(m);else mine.innerHTML=lock}
+  spots.forEach((n,i)=>{if(m)files(n,m);else n.innerHTML=locks[i]});if(mine){if(m)info(m);else mine.innerHTML=lock}if(m)ahead(m);
  };
- const ask=async(n,q,wait)=>{n.innerHTML=`<p class="none-box">${wait}</p>`;let r;try{r=await call(q)}catch{r={error:LATER}}if(r.out){out();return null}if(r.error){n.innerHTML=`<p class="none-box">${esc(r.error)}</p>`;return null}return r};
- const files=async(n,m)=>{
-  const r=await ask(n,{act:'list',key:m.key},'자료를 불러오고 있습니다.');if(!r)return;
-  const list=(r.files||[]).filter(f=>f.kind===n.dataset.files).sort((x,y)=>x.date<y.date?1:-1),by=list.some(f=>f.by);
-  n.innerHTML=list.length?`<table class="grid sched"><thead><tr><th scope="col">날짜</th><th scope="col">제목</th>${by?'<th scope="col">발표자</th>':''}<th scope="col">자료</th></tr></thead><tbody>${list.map(f=>`<tr><td class="nw">${esc(iso(f.date)||f.date)}</td><td class="l">${esc(f.title)}</td>${by?`<td>${esc(f.by||'')}</td>`:''}<td class="nw"><button class="chip" type="button" data-id="${esc(f.id)}">내려받기</button></td></tr>`).join('')}</tbody></table>`:'<p class="none-box">자료를 준비하고 있습니다.</p>';
+ const ask=async(n,q,wait)=>{n.innerHTML=`<p class="none-box">${wait}</p>`;let r;try{r=await (typeof q==='function'?q():call(q))}catch{r={error:LATER}}if(r.out){out();return null}if(r.error){n.innerHTML=`<p class="none-box">${esc(r.error)}</p>`;return null}return r};
+ const table=(n,all)=>{
+  const kind=n.dataset.files,list=all.filter(f=>f.kind===kind).sort((x,y)=>x.date<y.date?1:-1),by=list.some(f=>f.by),who=kind==='발표자료'?'발표자':'저자';
+  n.innerHTML=list.length?`<table class="grid sched"><thead><tr><th scope="col">날짜</th><th scope="col">제목</th>${by?`<th scope="col">${who}</th>`:''}<th scope="col">자료</th></tr></thead><tbody>${list.map(f=>`<tr><td class="nw">${esc(iso(f.date)||f.date)}</td><td class="l">${esc(f.title)}</td>${by?`<td>${esc(f.by||'')}</td>`:''}<td class="nw"><button class="chip" type="button" data-id="${esc(f.id)}">내려받기</button></td></tr>`).join('')}</tbody></table>`:'<p class="none-box">자료를 준비하고 있습니다.</p>';
+ };
+ const files=async(n,m)=>{   // 서버가 답하는 데 몇 초 걸린다. 적어 둔 목록이 있으면 먼저 보여 주고, 받은 뒤 달라졌을 때만 다시 그린다
+  const old=kept.get(m);let r;
+  if(old){table(n,old);try{r=await list(m)}catch{return}if(r.out)return out();if(r.error)return}
+  else{r=await ask(n,()=>list(m),'자료를 불러오고 있습니다. 몇 초 걸립니다.');if(!r)return}
+  const now=r.files||[];kept.set(m,now);if(!old||JSON.stringify(old)!==JSON.stringify(now))table(n,now);
  };
  // 회원정보 관리: 비밀번호가 없으면 정하는 칸이 바로 나오고, 있으면 '바꾸기'를 눌렀을 때만 나온다. 방금 인증번호로 들어온 사람에게는 지금 비밀번호를 묻지 않는다
  const info=async(m,note='')=>{
